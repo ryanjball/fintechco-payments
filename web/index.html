@@ -70,8 +70,11 @@
   $("refund-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const result = $("result");
-    const amount = parseFloat($("amount").value);
-    if (!(amount > 0)) { result.className = "error"; result.textContent = "Enter an amount."; return; }
+    // Send the amount as a string; the server converts it to exact cents.
+    const amount = $("amount").value.trim();
+    if (!/^\d*(\.\d{1,2})?$/.test(amount) || !/[1-9]/.test(amount)) {
+      result.className = "error"; result.textContent = "Enter an amount like 19.99."; return;
+    }
     $("refund-btn").disabled = true;
     try {
       const res = await fetch("/refunds", {

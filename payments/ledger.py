@@ -20,8 +20,6 @@ class Ledger:
 
     def reset(self) -> None:
         self.entries: list[LedgerEntry] = []
-        # Running total of refunds in dollars, used by the settlement report.
-        self.refunded_total = 0.0
 
     def record_refund(self, order_id: str, amount_cents: int) -> LedgerEntry:
         entry = LedgerEntry(
@@ -32,15 +30,14 @@ class Ledger:
             created_at=datetime.now(timezone.utc),
         )
         self.entries.append(entry)
-        self.refunded_total += amount_cents / 100.0
         return entry
 
     def refunded_cents(self, order_id: str) -> int:
         return sum(e.amount_cents for e in self.entries if e.order_id == order_id)
 
-    def reconcile(self) -> float:
-        """Total refunded today, in dollars, for the daily settlement report."""
-        return round(self.refunded_total, 2)
+    def reconcile(self) -> int:
+        """Total refunded today, in integer cents, for the daily settlement report."""
+        return sum(e.amount_cents for e in self.entries)
 
 
 ledger = Ledger()

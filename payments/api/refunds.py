@@ -1,8 +1,9 @@
 """Refunds API: look up an order and issue full or partial refunds."""
 
 import logging
+from decimal import Decimal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from payments.ledger import ledger
@@ -26,7 +27,7 @@ ORDERS = {
 
 class RefundRequest(BaseModel):
     order_id: str
-    amount: float = Field(gt=0, description="Refund amount in dollars")
+    amount: Decimal = Field(gt=0, decimal_places=2, description="Refund amount in dollars")
 
 
 def _get_order(order_id: str) -> dict:
@@ -80,5 +81,15 @@ def create_refund(req: RefundRequest) -> dict:
 
 
 @router.get("/reports/settlement")
-def settlement_report() -> dict:
-    return {"refunded_total": ledger.reconcile(), "refund_count": len(ledger.entries)}
+def settlement_report() -> Response:
+    total_cents = ledger.reconcile()
+    # `refunded_total` stays a JSON number (e.g. 15.00) for existing readers. It is written
+    # straight from an exact Decimal: FastAPI would send a Decimal as a string, and json.dumps
+    # can only write it as a number by going through float. Every value here is an int or Decimal.
+    refunded_total = Decimal(total_cents).scaleb(-2)
+    body = (
+        f'{{"refunded_total_cents": {total_cents}, '
+        f'"refunded_total": {refunded_total}, '
+        f'"refund_count": {len(ledger.entries)}}}'
+    )
+    return Response(content=body, media_type="application/json")
