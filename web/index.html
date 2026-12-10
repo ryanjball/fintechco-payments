@@ -53,6 +53,9 @@
 <script>
   const ORDER_ID = "ORD-1001";
   const $ = (id) => document.getElementById(id);
+  // One idempotency key per refund attempt; a new amount starts a new attempt.
+  let idempotencyKey = crypto.randomUUID();
+  $("amount").addEventListener("input", () => { idempotencyKey = crypto.randomUUID(); });
 
   function showOrder(o) {
     $("order-id").textContent = o.order_id;
@@ -73,10 +76,11 @@
     const amount = parseFloat($("amount").value);
     if (!(amount > 0)) { result.className = "error"; result.textContent = "Enter an amount."; return; }
     $("refund-btn").disabled = true;
+    const key = idempotencyKey;
     try {
       const res = await fetch("/refunds", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": key },
         body: JSON.stringify({ order_id: ORDER_ID, amount }),
       });
       const body = await res.json();

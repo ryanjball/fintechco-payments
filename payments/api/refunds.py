@@ -2,7 +2,7 @@
 
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from payments.ledger import ledger
@@ -22,6 +22,15 @@ ORDERS = {
         "total_cents": 2500,
     },
 }
+
+
+# Idempotency-Key -> (request fingerprint, original response). In production
+# this lives in a shared store with a TTL.
+_idempotency: dict[str, tuple[tuple, dict]] = {}
+
+
+def reset_idempotency() -> None:
+    _idempotency.clear()
 
 
 class RefundRequest(BaseModel):
@@ -56,7 +65,20 @@ def get_order(order_id: str) -> dict:
 
 
 @router.post("/refunds", status_code=201)
-def create_refund(req: RefundRequest) -> dict:
+def create_refund(
+    req: RefundRequest,
+    idempotency_key: str | None = Header(default=None),
+) -> dict:
+    fingerprint = (req.order_id, req.amount)
+    if idempotency_key is not None and idempotency_key in _idempotency:
+        original_fingerprint, original_response = _idempotency[idempotency_key]
+        if original_fingerprint != fingerprint:
+            raise HTTPException(
+                status_code=422,
+                detail="Idempotency-Key was already used for a different request",
+            )
+        return original_response
+
     order = _get_order(req.order_id)
     amount_cents = to_cents(req.amount)
     remaining = order["total_cents"] - ledger.refunded_cents(order["order_id"])
@@ -70,13 +92,16 @@ def create_refund(req: RefundRequest) -> dict:
         mask_card(order["card_number"]),
         format_usd(amount_cents),
     )
-    return {
+    response = {
         "refund_id": entry.entry_id,
         "order_id": order["order_id"],
         "amount_cents": amount_cents,
         "amount": format_usd(amount_cents),
         "order": _order_view(order),
     }
+    if idempotency_key is not None:
+        _idempotency[idempotency_key] = (fingerprint, response)
+    return response
 
 
 @router.get("/reports/settlement")
