@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FinTechCo Refunds</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink: #1a1f36; --muted: #697386; --line: #e3e8ee; --brand: #0a5c4a; --bad: #b42318; --good: #067647; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); background: #f6f8fa; }
+  header { background: var(--brand); color: #fff; padding: 14px 32px; font-weight: 600; letter-spacing: .2px; }
+  main { max-width: 560px; margin: 40px auto; padding: 0 16px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px 28px; margin-bottom: 20px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 18px 0 0; }
+  dt { color: var(--muted); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  .row { display: flex; gap: 10px; }
+  .money { position: relative; flex: 1; }
+  .money span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  input { width: 100%; font: inherit; font-size: 18px; padding: 10px 12px 10px 26px; border: 1px solid var(--line); border-radius: 8px; }
+  button { font: inherit; font-weight: 600; background: var(--brand); color: #fff; border: 0; border-radius: 8px; padding: 10px 20px; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  #result { margin-top: 18px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; min-height: 33px; }
+  #result.error { color: var(--bad); font-size: 16px; }
+  #result.ok { color: var(--good); }
+</style>
+</head>
+<body>
+<header>FinTechCo · Refunds console</header>
+<main>
+  <section class="card">
+    <h1 id="order-id">Loading…</h1>
+    <div class="muted" id="order-meta"></div>
+    <dl>
+      <dt>Order total</dt><dd id="total">–</dd>
+      <dt>Refunded so far</dt><dd id="refunded">–</dd>
+      <dt>Remaining</dt><dd id="remaining">–</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <form id="refund-form">
+      <label for="amount">Partial refund</label>
+      <div class="row">
+        <div class="money"><span>$</span><input id="amount" name="amount" inputmode="decimal" placeholder="19.99" autocomplete="off"></div>
+        <button id="refund-btn" type="submit">Refund</button>
+      </div>
+    </form>
+    <div id="result" aria-live="polite"></div>
+  </section>
+</main>
+<script>
+  const ORDER_ID = "ORD-1001";
+  const $ = (id) => document.getElementById(id);
+
+  function showOrder(o) {
+    $("order-id").textContent = o.order_id;
+    $("order-meta").textContent = `${o.customer} · ${o.description} · card ending ${o.card_last4}`;
+    $("total").textContent = o.total;
+    $("refunded").textContent = o.refunded;
+    $("remaining").textContent = o.remaining;
+  }
+
+  async function loadOrder() {
+    const res = await fetch(`/orders/${ORDER_ID}`);
+    showOrder(await res.json());
+  }
+
+  $("refund-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const result = $("result");
+    const amount = parseFloat($("amount").value);
+    if (!(amount > 0)) { result.className = "error"; result.textContent = "Enter an amount."; return; }
+    $("refund-btn").disabled = true;
+    try {
+      const res = await fetch("/refunds", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_id: ORDER_ID, amount }),
+      });
+      const body = await res.json();
+      if (!res.ok) { result.className = "error"; result.textContent = body.detail || "Refund failed"; return; }
+      result.className = "ok";
+      result.textContent = `Refunded ${body.amount}`;
+      showOrder(body.order);
+    } finally {
+      $("refund-btn").disabled = false;
+    }
+  });
+
+  loadOrder();
+</script>
+</body>
+</html>

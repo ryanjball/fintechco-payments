@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.claude/audit.log
+.claude/settings.local.json
+.DS_Store
+.claude/worktrees/

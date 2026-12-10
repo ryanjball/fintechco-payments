@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "refunds",
+      "runtimeExecutable": "/opt/homebrew/bin/uv",
+      "runtimeArgs": ["run", "uvicorn", "payments.app:app", "--reload", "--port", "8000"],
+      "port": 8000
+    },
+    {
+      "name": "refunds (already running)",
+      "url": "http://localhost:8000"
+    }
+  ]
+}
