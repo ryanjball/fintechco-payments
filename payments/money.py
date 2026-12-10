@@ -1,9 +1,20 @@
 """Money helpers shared by the refunds API and the ledger."""
 
+from decimal import Decimal
 
-def to_cents(amount: float) -> int:
-    """Convert a dollar amount from the API into integer cents."""
+CENT = Decimal("0.01")
+
+
+def to_cents(amount: Decimal) -> int:
+    """Convert an exact dollar amount into integer cents."""
+    if amount != amount.quantize(CENT):
+        raise ValueError("amount has fractional cents")
     return int(amount * 100)
+
+
+def cents_to_dollars(cents: int) -> Decimal:
+    """Convert integer cents into an exact dollar amount."""
+    return (Decimal(cents) / 100).quantize(CENT)
 
 
 def format_usd(cents: int) -> str:

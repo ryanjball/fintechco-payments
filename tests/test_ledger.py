@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from payments.ledger import Ledger
 from payments.money import format_usd, mask_card
 
@@ -15,7 +17,7 @@ def test_reconcile_totals_all_refunds():
     ledger = Ledger()
     ledger.record_refund("ORD-1", 1000)
     ledger.record_refund("ORD-2", 500)
-    assert ledger.reconcile() == 15.0
+    assert ledger.reconcile() == Decimal("15.00")
 
 
 def test_format_usd():
