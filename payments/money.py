@@ -1,9 +1,14 @@
 """Money helpers shared by the refunds API and the ledger."""
 
+from decimal import ROUND_HALF_UP, Decimal
 
-def to_cents(amount: float) -> int:
-    """Convert a dollar amount from the API into integer cents."""
-    return int(amount * 100)
+CENT = Decimal("0.01")
+
+
+def to_cents(amount: Decimal | int | str) -> int:
+    """Convert a dollar amount from the API into integer cents, rounding half up."""
+    dollars = amount if isinstance(amount, Decimal) else Decimal(str(amount))
+    return int(dollars.quantize(CENT, rounding=ROUND_HALF_UP) * 100)
 
 
 def format_usd(cents: int) -> str:
