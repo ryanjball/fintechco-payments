@@ -60,6 +60,7 @@ def main() -> int:
     audit({
         "ts": datetime.now(timezone.utc).isoformat(),
         "session": payload.get("session_id"),
+        "mode": payload.get("permission_mode"),
         "tool": tool,
         "target": target,
         "decision": "block" if reason else "allow",
