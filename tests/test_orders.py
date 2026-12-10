@@ -40,3 +40,11 @@ def test_index_page_served(client):
     res = client.get("/")
     assert res.status_code == 200
     assert "Refunds console" in res.text
+
+
+def test_settlement_report_contract(client):
+    client.post("/refunds", json={"order_id": "ORD-1001", "amount": 10})
+    client.post("/refunds", json={"order_id": "ORD-1001", "amount": 5})
+    res = client.get("/reports/settlement")
+    assert res.status_code == 200
+    assert res.json() == {"refunded_total_cents": 1500, "refund_count": 2}

@@ -81,4 +81,4 @@ def create_refund(req: RefundRequest) -> dict:
 
 @router.get("/reports/settlement")
 def settlement_report() -> dict:
-    return {"refunded_total": ledger.reconcile(), "refund_count": len(ledger.entries)}
+    return {"refunded_total_cents": ledger.reconcile(), "refund_count": len(ledger.entries)}

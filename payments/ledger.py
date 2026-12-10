@@ -38,9 +38,9 @@ class Ledger:
     def refunded_cents(self, order_id: str) -> int:
         return sum(e.amount_cents for e in self.entries if e.order_id == order_id)
 
-    def reconcile(self) -> float:
-        """Total refunded today, in dollars, for the daily settlement report."""
-        return round(self.refunded_total, 2)
+    def reconcile(self) -> int:
+        """Total refunded since the service started, in cents, for the settlement report."""
+        return round(self.refunded_total * 100)
 
 
 ledger = Ledger()

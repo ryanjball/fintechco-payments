@@ -70,8 +70,7 @@
   $("refund-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const result = $("result");
-    const amount = parseFloat($("amount").value);
-    if (!(amount > 0)) { result.className = "error"; result.textContent = "Enter an amount."; return; }
+    const amount = $("amount").value.trim();
     $("refund-btn").disabled = true;
     try {
       const res = await fetch("/refunds", {
@@ -80,7 +79,10 @@
         body: JSON.stringify({ order_id: ORDER_ID, amount }),
       });
       const body = await res.json();
-      if (!res.ok) { result.className = "error"; result.textContent = body.detail || "Refund failed"; return; }
+      if (!res.ok) {
+        const detail = Array.isArray(body.detail) ? body.detail[0].msg : body.detail;
+        result.className = "error"; result.textContent = detail || "Refund failed"; return;
+      }
       result.className = "ok";
       result.textContent = `Refunded ${body.amount}`;
       showOrder(body.order);

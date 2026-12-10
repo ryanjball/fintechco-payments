@@ -15,7 +15,7 @@ def test_reconcile_totals_all_refunds():
     ledger = Ledger()
     ledger.record_refund("ORD-1", 1000)
     ledger.record_refund("ORD-2", 500)
-    assert ledger.reconcile() == 15.0
+    assert ledger.reconcile() == 1500
 
 
 def test_format_usd():
