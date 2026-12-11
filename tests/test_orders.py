@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_get_order(client):
     res = client.get("/orders/ORD-1001")
     assert res.status_code == 200
@@ -23,6 +26,30 @@ def test_partial_refund_whole_dollars(client):
     res = client.post("/refunds", json={"order_id": "ORD-1001", "amount": 10})
     assert res.status_code == 201
     assert res.json()["order"]["remaining"] == "$15.00"
+
+
+def test_partial_refund_with_cents(client):
+    res = client.post("/refunds", json={"order_id": "ORD-1001", "amount": 19.99})
+    assert res.status_code == 201
+    body = res.json()
+    assert body["amount_cents"] == 1999
+    assert body["amount"] == "$19.99"
+    assert body["order"]["remaining"] == "$5.01"
+
+
+@pytest.mark.parametrize(
+    ("amount", "cents"),
+    [(19.99, 1999), (0.29, 29), (4.35, 435), (0.01, 1), ("19.99", 1999)],
+)
+def test_refund_amount_converts_to_exact_cents(client, amount, cents):
+    res = client.post("/refunds", json={"order_id": "ORD-1001", "amount": amount})
+    assert res.status_code == 201
+    assert res.json()["amount_cents"] == cents
+
+
+def test_refund_rejects_sub_cent_amount(client):
+    res = client.post("/refunds", json={"order_id": "ORD-1001", "amount": 19.999})
+    assert res.status_code == 422
 
 
 def test_refund_cannot_exceed_remaining(client):

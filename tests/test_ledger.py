@@ -1,5 +1,13 @@
+from decimal import Decimal
+
 from payments.ledger import Ledger
-from payments.money import format_usd, mask_card
+from payments.money import format_usd, mask_card, to_cents
+
+
+def test_to_cents_is_exact():
+    assert to_cents(Decimal("19.99")) == 1999
+    assert to_cents(Decimal("0.29")) == 29
+    assert to_cents(Decimal("25")) == 2500
 
 
 def test_record_refund_tracks_cents():
