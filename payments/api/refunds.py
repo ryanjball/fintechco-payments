@@ -1,6 +1,7 @@
 """Refunds API: look up an order and issue full or partial refunds."""
 
 import logging
+from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -26,7 +27,7 @@ ORDERS = {
 
 class RefundRequest(BaseModel):
     order_id: str
-    amount: float = Field(gt=0, description="Refund amount in dollars")
+    amount: Decimal = Field(gt=0, decimal_places=2, description="Refund amount in dollars")
 
 
 def _get_order(order_id: str) -> dict:
